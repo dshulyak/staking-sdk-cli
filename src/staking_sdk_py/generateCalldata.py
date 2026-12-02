@@ -37,7 +37,7 @@ def add_validator(
         if chain_id is None:
             raise ValueError("Chain ID is required when registering a receiver key")
         receiver_public_key, receiver_proof = prove_receiver_key_registration(
-            chain_id, k.get_eth_address, bls_pub_key, auth_address_bytes, receiver_secret
+            chain_id, k.get_eth_address, auth_address_bytes, receiver_secret
         )
         payload_parts.insert(2, receiver_public_key)
     payload = b''.join(payload_parts)
@@ -60,11 +60,10 @@ def add_receiver_key(
     receiver_secret: bytes,
     chain_id: int,
     validator_address: str,
-    consensus_bls_key: bytes,
     auth_address: str,
 ) -> str:
     public_key, proof = prove_receiver_key_registration(
-        chain_id, validator_address, consensus_bls_key, auth_address, receiver_secret
+        chain_id, validator_address, auth_address, receiver_secret
     )
     return "0x" + constants.ADD_RECEIVER_KEY_SELECTOR + eth_abi.encode(
         ['uint64', 'bytes', '(bytes,bytes32,bytes32)'], [validator_id, public_key, proof]

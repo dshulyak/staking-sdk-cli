@@ -29,12 +29,12 @@ INFO     Tx status: 1
 INFO     Tx hash: 0x1234567890abcdef...
 ```
 
-On networks with DKG receiver-key registration enabled, also supply
+On networks at `MONAD_NEXT` or later, also supply
 `--receiver-privkey` with the separate receiver key configured for the validator.
 The public key is included in the registration payload, and its proof of
 possession is generated locally using the configured chain ID, the address of the
-validator's consensus secp256k1 key, its compressed consensus BLS key, and
-`--auth-address`.
+validator's consensus secp256k1 key, `--auth-address`, and the compressed receiver
+public key.
 
 ### Add Receiver Key
 

@@ -163,7 +163,6 @@ def _address_bytes(address: Union[str, bytes], name: str) -> bytes:
 def prove_receiver_key_registration(
     chain_id: int,
     validator_address: Union[str, bytes],
-    consensus_bls_key: bytes,
     auth_address: Union[str, bytes],
     secret: bytes,
 ) -> Tuple[bytes, ReceiverKeyProof]:
@@ -171,15 +170,13 @@ def prove_receiver_key_registration(
     if type(chain_id) is not int or not 0 <= chain_id < 2**256:
         raise ValueError("Chain ID must fit in 32 bytes")
     validator = _address_bytes(validator_address, "Validator address")
-    if not isinstance(consensus_bls_key, bytes) or len(consensus_bls_key) != 48:
-        raise ValueError("Consensus BLS public key must be 48 bytes")
     auth = _address_bytes(auth_address, "Staking authorization address")
     if not isinstance(secret, bytes) or len(secret) != 32:
         raise ValueError("Receiver private key must be 32 bytes")
     receiver = PrivateKey(secret)
     public_key = receiver.public_key.format()
     base = hash_to_secp256k1(
-        chain_id.to_bytes(32, "big") + validator + consensus_bls_key + auth + public_key
+        chain_id.to_bytes(32, "big") + validator + auth + public_key
     )
     image = base.multiply(receiver.secret).format()
     nonce = _nonce()

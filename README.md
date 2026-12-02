@@ -220,7 +220,7 @@ $ python staking-cli/main.py tui
 
 ### DKG Receiver Keys
 
-On networks with the upgraded staking contract, supply the validator's separate
+On networks at `MONAD_NEXT` or later, supply the validator's separate
 receiver private key when registering:
 
 ```sh
@@ -235,7 +235,7 @@ python staking-cli/main.py add-validator \
 Use the same receiver key that the validator node will use. It is registered
 once and reused across epochs. The CLI creates its RFC 9380 proof locally, bound
 to the configured chain ID, the address of the validator's consensus secp256k1
-key, its compressed consensus BLS key, and the staking authorization address.
+key, the staking authorization address, and the compressed receiver public key.
 Verify the displayed receiver public key before submitting. Omitting
 `--receiver-privkey` uses the original two-key registration method for older networks.
 
@@ -248,7 +248,7 @@ python staking-cli/main.py add-receiver-key \
   --config-path ./config.toml
 ```
 
-This command reads the validator's consensus keys and staking authorization
+This command reads the validator's consensus secp256k1 key and staking authorization
 address from the chain. It checks that the signer is authorized and no receiver
 key is already registered. Both actions are also available in TUI mode.
 

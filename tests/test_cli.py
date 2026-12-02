@@ -7,7 +7,6 @@ from unittest.mock import Mock, patch
 from eth_abi import decode
 from eth_keys import keys
 from eth_utils import keccak
-from py_ecc.bls import G2ProofOfPossession
 from staking_sdk_py.receiver_key import prove_receiver_key_registration
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "staking-cli"))
@@ -33,7 +32,6 @@ class CliTests(unittest.TestCase):
         validator = [None] * 12
         validator[0] = auth
         validator[10] = keys.PrivateKey(bytes([1]) * 32).public_key.to_compressed_bytes()
-        validator[11] = G2ProofOfPossession.SkToPk(2)
         with patch("src.add_receiver_key.Web3") as web3, \
              patch("src.add_receiver_key.call_getter", side_effect=[tuple(validator), (existing,)]), \
              patch("src.add_receiver_key.Confirm.ask", return_value=True), \
@@ -55,7 +53,7 @@ class CliTests(unittest.TestCase):
         )
         validator_address = keys.PrivateKey(bytes([1]) * 32).public_key.to_checksum_address()
         expected_key, expected_proof = prove_receiver_key_registration(
-            143, validator_address, G2ProofOfPossession.SkToPk(2), auth_address, bytes.fromhex("03" * 32)
+            143, validator_address, auth_address, bytes.fromhex("03" * 32)
         )
         self.assertEqual((validator_id, public_key, proof), (42, expected_key, expected_proof))
         self.assertEqual(call.args[5], 0)

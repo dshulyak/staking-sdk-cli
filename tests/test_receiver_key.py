@@ -11,16 +11,13 @@ from staking_sdk_py import receiver_key
 SECRET = (7).to_bytes(32, "big")
 NONCE = (11).to_bytes(32, "big")
 VALIDATOR_ADDRESS = (0x1234).to_bytes(20, "big")
-CONSENSUS_BLS_KEY = bytes.fromhex(
-    "97f1d3a73197d7942695638c4fa9ac0fc3688c4f9774b905a14e3a3f171bac58"
-    "6c55e83ff97a1aeffb3af00adb22c6bb"
-)
 AUTH_ADDRESS = (0x4321).to_bytes(20, "big")
 PUBLIC_KEY = "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc"
+# Matches ReceiverKeyProof.registration_tags_and_auth_address_vector in execution.
 PROOF = (
-    "03df8fd82d207507a799d5aa08cbdc593a8e11126d69e1b27a1b95e06efc51766b"
-    "f7f6d281558f6499309e625f49aa5ce58af26c03580173dbc79a2065f65f60dd"
-    "c7bfc18956ebc0305454b09b03a88a4e6c87c6af4c56699bf648ab7cdb561e90"
+    "03fe439a77eda1d6287267a6c256f2423dff626259ce7001976426ed3dae6701d8"
+    "2d545bb7cffd24a37e384079d041a900faa82a1e2e006f775d75af3ab1cd561e"
+    "3d4e8206afec00787389c354b1cb9f081fea49ec92ba6c07ce656c0e0c67199c"
 )
 
 
@@ -41,7 +38,7 @@ class ReceiverKeyTests(unittest.TestCase):
     @patch("staking_sdk_py.receiver_key.secrets.token_bytes", return_value=NONCE)
     def test_native_proof_fixture(self, entropy):
         key, proof = prove_receiver_key_registration(
-            1, VALIDATOR_ADDRESS, CONSENSUS_BLS_KEY, "0x" + AUTH_ADDRESS.hex(), SECRET
+            1, VALIDATOR_ADDRESS, "0x" + AUTH_ADDRESS.hex(), SECRET
         )
         self.assertEqual(key.hex(), PUBLIC_KEY)
         self.assertEqual(b"".join(proof).hex(), PROOF)
@@ -49,38 +46,32 @@ class ReceiverKeyTests(unittest.TestCase):
 
     @patch("staking_sdk_py.receiver_key.secrets.token_bytes", return_value=NONCE)
     def test_registration_context_changes_proof(self, entropy):
-        _, original = prove_receiver_key_registration(1, VALIDATOR_ADDRESS, CONSENSUS_BLS_KEY, AUTH_ADDRESS, SECRET)
-        _, other_chain = prove_receiver_key_registration(143, VALIDATOR_ADDRESS, CONSENSUS_BLS_KEY, AUTH_ADDRESS, SECRET)
-        _, other_validator = prove_receiver_key_registration(1, bytes(20), CONSENSUS_BLS_KEY, AUTH_ADDRESS, SECRET)
-        _, other_auth = prove_receiver_key_registration(1, VALIDATOR_ADDRESS, CONSENSUS_BLS_KEY, bytes(20), SECRET)
-        negated_bls_key = bytes([CONSENSUS_BLS_KEY[0] ^ 0x20]) + CONSENSUS_BLS_KEY[1:]
-        _, other_bls_key = prove_receiver_key_registration(
-            1, VALIDATOR_ADDRESS, negated_bls_key, AUTH_ADDRESS, SECRET
-        )
-        self.assertNotEqual(original, other_bls_key)
+        _, original = prove_receiver_key_registration(1, VALIDATOR_ADDRESS, AUTH_ADDRESS, SECRET)
+        _, other_chain = prove_receiver_key_registration(143, VALIDATOR_ADDRESS, AUTH_ADDRESS, SECRET)
+        _, other_validator = prove_receiver_key_registration(1, bytes(20), AUTH_ADDRESS, SECRET)
+        _, other_auth = prove_receiver_key_registration(1, VALIDATOR_ADDRESS, bytes(20), SECRET)
+        _, other_receiver = prove_receiver_key_registration(1, VALIDATOR_ADDRESS, AUTH_ADDRESS, NONCE)
         self.assertNotEqual(original, other_chain)
         self.assertNotEqual(original, other_validator)
         self.assertNotEqual(original, other_auth)
+        self.assertNotEqual(original, other_receiver)
 
     def test_invalid_inputs(self):
         for secret in [bytes(32), SCALAR_ORDER.to_bytes(32, "big"), bytes(31), bytes(33)]:
             with self.subTest(secret=secret), self.assertRaises(ValueError):
-                prove_receiver_key_registration(143, VALIDATOR_ADDRESS, CONSENSUS_BLS_KEY, AUTH_ADDRESS, secret)
+                prove_receiver_key_registration(143, VALIDATOR_ADDRESS, AUTH_ADDRESS, secret)
         for chain in [-1, 2**256, True]:
             with self.subTest(chain=chain), self.assertRaises(ValueError):
-                prove_receiver_key_registration(chain, VALIDATOR_ADDRESS, CONSENSUS_BLS_KEY, AUTH_ADDRESS, SECRET)
-        for bls_key in [bytes(47), bytes(49), "00" * 48]:
-            with self.subTest(bls_key=bls_key), self.assertRaises(ValueError):
-                prove_receiver_key_registration(143, VALIDATOR_ADDRESS, bls_key, AUTH_ADDRESS, SECRET)
+                prove_receiver_key_registration(chain, VALIDATOR_ADDRESS, AUTH_ADDRESS, SECRET)
         for address in [bytes(19), bytes(21), "0xgg"]:
             with self.subTest(address=address), self.assertRaises(ValueError):
-                prove_receiver_key_registration(143, address, CONSENSUS_BLS_KEY, AUTH_ADDRESS, SECRET)
+                prove_receiver_key_registration(143, address, AUTH_ADDRESS, SECRET)
             with self.subTest(auth_address=address), self.assertRaises(ValueError):
-                prove_receiver_key_registration(143, VALIDATOR_ADDRESS, CONSENSUS_BLS_KEY, address, SECRET)
+                prove_receiver_key_registration(143, VALIDATOR_ADDRESS, address, SECRET)
 
     @patch("staking_sdk_py.receiver_key.secrets.token_bytes", side_effect=[bytes(32), NONCE])
     def test_zero_nonce_is_resampled(self, entropy):
-        _, proof = prove_receiver_key_registration(1, VALIDATOR_ADDRESS, CONSENSUS_BLS_KEY, AUTH_ADDRESS, SECRET)
+        _, proof = prove_receiver_key_registration(1, VALIDATOR_ADDRESS, AUTH_ADDRESS, SECRET)
         self.assertEqual(b"".join(proof).hex(), PROOF)
         self.assertEqual(entropy.call_count, 2)
 
@@ -115,7 +106,7 @@ class ReceiverKeyTests(unittest.TestCase):
             with self.subTest(challenge=challenge), \
                  patch("staking_sdk_py.receiver_key._expand_xmd", side_effect=fixed_challenge), \
                  patch("staking_sdk_py.receiver_key.secrets.token_bytes", return_value=NONCE):
-                _, proof = prove_receiver_key_registration(1, VALIDATOR_ADDRESS, CONSENSUS_BLS_KEY, AUTH_ADDRESS, SECRET)
+                _, proof = prove_receiver_key_registration(1, VALIDATOR_ADDRESS, AUTH_ADDRESS, SECRET)
             self.assertEqual(len(proof.image), 33)
             self.assertEqual(int.from_bytes(proof.challenge, "big"), challenge)
             self.assertEqual(proof.response, NONCE if challenge == 0 else bytes(32))

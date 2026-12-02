@@ -48,7 +48,7 @@ class RegistrationTests(unittest.TestCase):
         self.assertEqual(int.from_bytes(payload[166:], "big"), 7)
         self.assertEqual(tuple(map(len, proof)), (33, 32, 32))
         _, expected_proof = prove_receiver_key_registration(
-            143, keygen.get_eth_address, keygen.pub_bls_key(), self.auth, bytes.fromhex(self.receiver)
+            143, keygen.get_eth_address, self.auth, bytes.fromhex(self.receiver)
         )
         self.assertEqual(proof, expected_proof)
         self.verify_signatures(keygen, payload, secp_sig, bls_sig)
@@ -61,7 +61,7 @@ class RegistrationTests(unittest.TestCase):
     def test_receiver_key_enrollment(self):
         keygen = KeyGenerator.from_keys(self.secp, self.bls, self.receiver)
         encoded = add_receiver_key(
-            42, bytes.fromhex(self.receiver), 143, keygen.get_eth_address, keygen.pub_bls_key(), self.auth
+            42, bytes.fromhex(self.receiver), 143, keygen.get_eth_address, self.auth
         )
         calldata = bytes.fromhex(encoded[2:])
         self.assertEqual(calldata[:4], keccak(text="addReceiverKey(uint64,bytes,(bytes,bytes32,bytes32))")[:4])

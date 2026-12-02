@@ -43,9 +43,8 @@ def register_receiver_key_cli(config, signer, validator_id, receiver_privkey):
         if any(existing_key):
             raise ValueError("Validator already has a receiver key")
         validator_address = keys.PublicKey.from_compressed_bytes(validator[10]).to_checksum_address()
-        consensus_bls_key = validator[11]
         calldata = add_receiver_key(
-            validator_id, secret, config["chain_id"], validator_address, consensus_bls_key, auth_address
+            validator_id, secret, config["chain_id"], validator_address, auth_address
         )
         log.info(f"Validator address: {validator_address}")
         log.info(f"Receiver Pubkey: {public_key.hex()}")
